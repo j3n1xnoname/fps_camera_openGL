@@ -11,10 +11,53 @@
 
 constexpr unsigned int SCREEN_WIDTH = 2560;
 constexpr unsigned int SCREEN_HEIGHT = 1440;
+constexpr double MOUSE_SENSITIVITY = 0.1;
+double YAW = -90.0;
+double PITCH = 0.0;
+
+double prev_x_pos;
+double prev_y_pos;
+bool first_moving = true;
+
+glm::vec3 camera_pos;
+glm::vec3 camera_front;
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) 
 {
 	glViewport(0, 0, width, height);
+}
+
+void mouse_callback(GLFWwindow* window, double x_pos, double y_pos)
+{
+    if (first_moving) 
+    {
+        prev_x_pos = x_pos;
+        prev_y_pos = y_pos;
+        first_moving = false;
+    }
+
+    double x_offset = x_pos - prev_x_pos;
+    double y_offset = prev_y_pos - y_pos;
+
+    prev_x_pos = x_pos;
+    prev_y_pos = y_pos;
+
+    x_offset *= MOUSE_SENSITIVITY;
+    y_offset *= MOUSE_SENSITIVITY;
+
+    YAW += x_offset;
+    PITCH += y_offset;
+
+    if (PITCH > 89.0f)
+        PITCH = 89.0f;
+    if (PITCH < -89.0f)
+        PITCH = -89.0f;
+
+    camera_front.x = glm::cos(glm::radians(YAW)) * glm::cos(glm::radians(PITCH));
+    camera_front.y = glm::sin(glm::radians(PITCH));
+    camera_front.z = glm::sin(glm::radians(YAW)) * glm::cos(glm::radians(PITCH));
+
+    camera_front = glm::normalize(camera_front);
 }
 
 void process_input(GLFWwindow* window, const float delta_time, glm::vec3& camera_pos, const glm::vec3& camera_front)
@@ -27,13 +70,15 @@ void process_input(GLFWwindow* window, const float delta_time, glm::vec3& camera
 
     glm::vec3 world_up(0.0f, 1.0f, 0.0f);
 
+    glm::vec3 fps_movement = glm::normalize(glm::vec3(camera_front.x, 0.0f, camera_front.z));
+
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) 
     {
-        camera_pos += camera_front * speed;
+        camera_pos += fps_movement * speed;
     }
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) 
     {
-        camera_pos -= camera_front * speed;
+        camera_pos -= fps_movement * speed;
     }
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) 
     {
@@ -65,7 +110,10 @@ int main()
 		return -1;
 	}
 	glfwMakeContextCurrent(window);
+
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) 
 	{
@@ -219,8 +267,8 @@ int main()
     ourShader.setInt("texture1", 0);
     ourShader.setMat4("projection", projection);
 
-    glm::vec3 camera_pos(0.0f, 0.0f, 3.0f);
-    glm::vec3 camera_front(0.0f, 0.0f, -1.0f);
+    camera_pos = glm::vec3(0.0f, 0.0f, 3.0f);
+    camera_front = glm::vec3(0.0f, 0.0f, -1.0f);
     glm::vec3 world_up(0.0f, 1.0f, 0.0f);
 
     float prev_frame = 0.0f;
