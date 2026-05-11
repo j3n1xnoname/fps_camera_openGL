@@ -17,6 +17,34 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 	glViewport(0, 0, width, height);
 }
 
+void process_input(GLFWwindow* window, const float delta_time, glm::vec3& camera_pos, const glm::vec3& camera_front)
+{
+    const float speed = 2.5 * delta_time;
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) 
+    {
+        glfwSetWindowShouldClose(window, true);
+    }
+
+    glm::vec3 world_up(0.0f, 1.0f, 0.0f);
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) 
+    {
+        camera_pos += camera_front * speed;
+    }
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) 
+    {
+        camera_pos -= camera_front * speed;
+    }
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) 
+    {
+        camera_pos -= glm::normalize(glm::cross(world_up, camera_front)) * speed;
+    }
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    {
+        camera_pos += glm::normalize(glm::cross(world_up, camera_front)) * speed;
+    }
+}
+
 int main() 
 {
 	if (!glfwInit()) 
@@ -185,20 +213,25 @@ int main()
         glm::vec3(0.1f, 0.0f, -0.7f)
     };
 
-    glm::mat4 view(1.0f);
-    view = glm::translate(view, glm::vec3(0.0f, 0.0f, -8.0f));
-
     glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)SCREEN_WIDTH / (float)SCREEN_HEIGHT, 0.1f, 100.0f);
 
     ourShader.use();
     ourShader.setInt("texture1", 0);
-
-    ourShader.setMat4("view", view);
     ourShader.setMat4("projection", projection);
 
+    glm::vec3 camera_pos(0.0f, 0.0f, 3.0f);
+    glm::vec3 camera_front(0.0f, 0.0f, -1.0f);
+    glm::vec3 world_up(0.0f, 1.0f, 0.0f);
+
+    float prev_frame = 0.0f;
 	while (!glfwWindowShouldClose(window)) 
 	{
-		// processInput();
+        float cur_frame = glfwGetTime();
+        float delta_time = cur_frame - prev_frame;
+        prev_frame = cur_frame;
+        process_input(window, delta_time, camera_pos, camera_front);
+        glm::mat4 view = glm::lookAt(camera_pos, camera_pos + camera_front, world_up);
+        ourShader.setMat4("view", view);
 
 		glClearColor(72.0f / 255.0f, 37.0f / 255.0f, 122.0f / 255.0f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
